@@ -1,0 +1,97 @@
+import { GAME_STATES } from './gameState.js';
+
+/**
+ * Renders the Heads-Up Display (health, score, wave, FPS) and state overlays.
+ */
+export class HUDSystem {
+  constructor(width, height) {
+    this.width = width;
+    this.height = height;
+  }
+
+  render(ctx, gameState, player) {
+    // Top-left: Health bar
+    const barX = 24;
+    const barY = 22;
+    const barW = 220;
+    const barH = 18;
+    const hpRatio = Math.max(0, player.health / player.maxHealth);
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+    ctx.fillRect(barX, barY, barW, barH);
+
+    ctx.fillStyle = hpRatio > 0.35 ? '#22c55e' : '#ef4444';
+    ctx.fillRect(barX + 2, barY + 2, (barW - 4) * hpRatio, barH - 4);
+
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(barX, barY, barW, barH);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = 'bold 14px "Segoe UI", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`HP: ${player.health}/${player.maxHealth}`, barX, barY + 36);
+
+    // Top-center: Score & Wave
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 20px "Segoe UI", sans-serif';
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText(`SCORE: ${gameState.score}`, this.width / 2, 36);
+
+    ctx.font = '600 14px "Segoe UI", sans-serif';
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText(`WAVE ${gameState.wave}`, this.width / 2, 58);
+
+    // Top-right: High Score & FPS
+    ctx.textAlign = 'right';
+    ctx.font = '600 14px "Segoe UI", sans-serif';
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText(`HIGH: ${gameState.highScore}`, this.width - 24, 34);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(`FPS: ${gameState.fps}`, this.width - 24, 54);
+
+    // State overlays
+    if (gameState.state === GAME_STATES.MENU) {
+      this._renderOverlay(
+        ctx,
+        'ALIEN GAME',
+        'WASD / Arrows to Move   •   Space to Shoot   •   P to Pause',
+        'Press ENTER or SPACE to Start'
+      );
+    } else if (gameState.state === GAME_STATES.PAUSED) {
+      this._renderOverlay(
+        ctx,
+        'PAUSED',
+        'Take a breather, pilot.',
+        'Press P or ENTER to Resume'
+      );
+    } else if (gameState.state === GAME_STATES.GAME_OVER) {
+      this._renderOverlay(
+        ctx,
+        'GAME OVER',
+        `Final Score: ${gameState.score}   •   Wave Reached: ${gameState.wave}`,
+        'Press ENTER or R to Restart'
+      );
+    }
+  }
+
+  _renderOverlay(ctx, title, subtitle, prompt) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(5, 8, 20, 0.72)';
+    ctx.fillRect(0, 0, this.width, this.height);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 54px "Segoe UI", sans-serif';
+    ctx.fillText(title, this.width / 2, this.height / 2 - 42);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '18px "Segoe UI", sans-serif';
+    ctx.fillText(subtitle, this.width / 2, this.height / 2 + 12);
+
+    ctx.fillStyle = '#facc15';
+    ctx.font = 'bold 20px "Segoe UI", sans-serif';
+    ctx.fillText(prompt, this.width / 2, this.height / 2 + 64);
+    ctx.restore();
+  }
+}
