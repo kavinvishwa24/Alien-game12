@@ -123,20 +123,85 @@ export class EnemySystem {
       const e = this.enemies[i];
       e.age += dt;
 
-      // Continuously approach & track the player
+      // AI State Machine: idle -> patrol -> follow/approach -> attack -> return to patrol
       const dx = player.x - e.x;
       const dy = player.y - e.y;
       const dist = Math.hypot(dx, dy) || 1;
-      e.tracking = dist <= e.detectRadius;
 
-      const targetVx = (dx / dist) * e.speed;
-      const targetVy = (dy / dist) * e.speed;
-      const steer = e.tracking ? e.trackStrength * 4.0 : 1.8;
+      if (dist <= e.radius + player.radius + 8) {
+        e.aiState = 'attack';
+      } else if (dist <= e.detectRadius) {
+        e.aiState = 'follow';
+      } else if (e.aiState === 'follow' || e.aiState === 'attack') {
+        e.aiState = 'patrol';
+      }
+
+      e.tracking = e.aiState === 'follow' || e.aiState === 'attack';
+
+      let targetVx = 0;
+      let targetVy = 0;
+
+      if (e.aiState === 'idle') {
+        e.stateTimer -= dt;
+        if (e.stateTimer <= 0) {
+          e.aiState = 'patrol';
+          e.patrolAngle = Math.random() * Math.PI * 2;
+          e.stateTimer = 2 + Math.random() * 2;
+        }
+      } else if (e.aiState === 'patrol') {
+        e.stateTimer -= dt;
+        if (e.stateTimer <= 0) {
+          e.aiState = 'idle';
+          e.stateTimer = 0.8 + Math.random() * 0.8;
+        }
+        targetVx = Math.cos(e.patrolAngle) * (e.speed * 0.55);
+        targetVy = Math.sin(e.patrolAngle) * (e.speed * 0.55);
+      } else {
+        // Follow & approach player
+        targetVx = (dx / dist) * e.speed;
+        targetVy = (dy / dist) * e.speed;
+      }
+
+      const steer = e.tracking ? e.trackStrength * 4.5 : 2.5;
       e.vx += (targetVx - e.vx) * Math.min(1, steer * dt);
       e.vy += (targetVy - e.vy) * Math.min(1, steer * dt);
 
       e.x += e.vx * dt;
       e.y += e.vy * dt;
+
+      // Avoid overlapping other enemy sprites (soft separation)
+      for (let k = 0; k < this.enemies.length; k++) {
+        if (k === i) continue;
+        const other = this.enemies[k];
+        const sdx = e.x - other.x;
+        const sdy = e.y - other.y;
+        const sDist = Math.hypot(sdx, sdy) || 0.01;
+        const minSep = e.radius + other.radius + 4;
+        if (sDist < minSep) {
+          const push = (minSep - sDist) * 0.5;
+          e.x += (sdx / sDist) * push;
+          e.y += (sdy / sDist) * push;
+        }
+      }
+
+      // Prevent enemies from moving through solid facility walls & arena bounds
+      e.x = Math.max(e.radius + 20, Math.min(this.boundsWidth - e.radius - 20, e.x));
+      e.y = Math.max(e.radius + 20, Math.min(this.boundsHeight - e.radius - 20, e.y));
+      const walls = [
+        { x: 40, y: 26, w: 170, h: 56 },
+        { x: 1020, y: 620, w: 210, h: 74 },
+      ];
+      for (const w of walls) {
+        const closestX = Math.max(w.x, Math.min(e.x, w.x + w.w));
+        const closestY = Math.max(w.y, Math.min(e.y, w.y + w.h));
+        const wdx = e.x - closestX;
+        const wdy = e.y - closestY;
+        const wDist = Math.hypot(wdx, wdy);
+        if (wDist < e.radius && wDist > 0.001) {
+          e.x = closestX + (wdx / wDist) * e.radius;
+          e.y = closestY + (wdy / wDist) * e.radius;
+        }
+      }
 
       // Repel enemies from temporary Safe Zone
       if (environment.safeZone) {
@@ -233,6 +298,9 @@ export class EnemySystem {
       color: cfg.color,
       accent: cfg.accent,
       tracking: false,
+      aiState: 'patrol',
+      stateTimer: 1.5,
+      patrolAngle: Math.PI,
       age: 0,
       oscFreq: 2 + Math.random() * 2.5,
       oscAmp: 35 + Math.random() * 45,
