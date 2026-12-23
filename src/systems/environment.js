@@ -226,6 +226,8 @@ export class EnvironmentSystem {
       ctx.fill();
     }
 
+    this._renderFacility(ctx);
+
     // Animated background alien invasion saucers
     for (const s of this.bgSaucers) {
       ctx.save();
@@ -310,5 +312,119 @@ export class EnvironmentSystem {
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+
+    // Dark corners vignette
+    const vignette = ctx.createRadialGradient(
+      this.width * 0.5,
+      this.height * 0.5,
+      this.width * 0.28,
+      this.width * 0.5,
+      this.height * 0.5,
+      this.width * 0.72
+    );
+    vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vignette.addColorStop(1, 'rgba(2, 4, 12, 0.72)');
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, this.width, this.height);
+  }
+
+  _renderFacility(ctx) {
+    ctx.save();
+
+    // Abandoned research facility floor grid
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < this.width; x += 64) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, this.height);
+      ctx.stroke();
+    }
+    for (let y = 0; y < this.height; y += 64) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(this.width, y);
+      ctx.stroke();
+    }
+
+    // Damaged buildings (ruined lab structures)
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.75)';
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 2;
+    ctx.fillRect(40, 26, 170, 56);
+    ctx.strokeRect(40, 26, 170, 56);
+    ctx.fillRect(1020, 620, 210, 74);
+    ctx.strokeRect(1020, 620, 210, 74);
+
+    // Perimeter fences
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.setLineDash([6, 6]);
+    ctx.strokeRect(18, 18, this.width - 36, this.height - 36);
+    ctx.setLineDash([]);
+
+    // Containers
+    const containers = [
+      { x: 260, y: 580, w: 68, h: 34, color: '#0f766e' },
+      { x: 910, y: 110, w: 74, h: 36, color: '#9a3412' },
+    ];
+    for (const c of containers) {
+      ctx.fillStyle = c.color;
+      ctx.globalAlpha = 0.65;
+      ctx.fillRect(c.x, c.y, c.w, c.h);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(c.x, c.y, c.w, c.h);
+    }
+    ctx.globalAlpha = 1;
+
+    // Broken laboratory equipment (cracked containment pods)
+    const pods = [
+      { x: 380, y: 130 },
+      { x: 820, y: 560 },
+    ];
+    for (const pod of pods) {
+      ctx.fillStyle = 'rgba(14, 165, 233, 0.16)';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(pod.x - 18, pod.y - 24, 36, 48, 8);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Emergency lights (pulsing red/amber)
+    const emerPulse = 0.25 + Math.abs(Math.sin(this.time * 4.5)) * 0.45;
+    const lights = [
+      { x: 215, y: 54 },
+      { x: 1020, y: 650 },
+    ];
+    for (const l of lights) {
+      const grad = ctx.createRadialGradient(l.x, l.y, 4, l.x, l.y, 68);
+      grad.addColorStop(0, `rgba(239, 68, 68, ${emerPulse})`);
+      grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(l.x, l.y, 68, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Alien environmental decorations (bioluminescent spore clusters)
+    const spores = [
+      { x: 140, y: 630 },
+      { x: 1130, y: 170 },
+      { x: 640, y: 80 },
+    ];
+    for (const sp of spores) {
+      ctx.fillStyle = 'rgba(168, 85, 247, 0.42)';
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 14 + Math.sin(this.time * 3) * 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#c084fc';
+      ctx.beginPath();
+      ctx.arc(sp.x + 12, sp.y - 6, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
   }
 }
