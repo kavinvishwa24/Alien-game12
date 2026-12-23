@@ -132,6 +132,9 @@ function render() {
   environment.render(ctx);
   player.render(ctx);
   enemies.render(ctx);
+  if (gameState.isPlaying()) {
+    environment.renderLighting(ctx, player);
+  }
   hud.render(ctx, gameState, player, enemies);
 }
 

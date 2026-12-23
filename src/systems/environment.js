@@ -427,4 +427,83 @@ export class EnvironmentSystem {
 
     ctx.restore();
   }
+
+  /**
+   * Renders dynamic darkness, flickering environmental lights, emergency red lighting,
+   * and the player's battery-powered flashlight cone.
+   */
+  renderLighting(ctx, player) {
+    const darkAlpha = this.isDarkPhase() ? 0.72 : 0.42;
+
+    // 1. Darkness layer with flashlight & flickering light cutouts
+    ctx.save();
+    ctx.fillStyle = `rgba(2, 4, 12, ${darkAlpha})`;
+    ctx.fillRect(0, 0, this.width, this.height);
+
+    // Cut out illuminated areas using destination-out
+    ctx.globalCompositeOperation = 'destination-out';
+
+    // Player personal dim aura
+    const auraGrad = ctx.createRadialGradient(player.x, player.y, 10, player.x, player.y, 70);
+    auraGrad.addColorStop(0, 'rgba(0, 0, 0, 0.85)');
+    auraGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = auraGrad;
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, 70, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Player flashlight cone (when ON and battery > 0)
+    if (player.flashlightOn && player.battery > 0) {
+      const dirX = player.aimX === 0 && player.aimY === 0 ? player.facing : player.aimX;
+      const dirY = player.aimY;
+      const angle = Math.atan2(dirY, dirX);
+      const coneLen = 320;
+
+      const coneGrad = ctx.createRadialGradient(player.x, player.y, 16, player.x, player.y, coneLen);
+      coneGrad.addColorStop(0, 'rgba(0, 0, 0, 1)');
+      coneGrad.addColorStop(0.7, 'rgba(0, 0, 0, 0.75)');
+      coneGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+      ctx.fillStyle = coneGrad;
+      ctx.beginPath();
+      ctx.moveTo(player.x, player.y);
+      ctx.arc(player.x, player.y, coneLen, angle - 0.42, angle + 0.42);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Flickering environmental lights
+    const flicker = Math.sin(this.time * 23) * Math.sin(this.time * 7) > -0.35 ? 1 : 0.25;
+    const envLights = [
+      { x: 380, y: 130, r: 110 * flicker },
+      { x: 820, y: 560, r: 110 * flicker },
+    ];
+    for (const l of envLights) {
+      const g = ctx.createRadialGradient(l.x, l.y, 8, l.x, l.y, l.r);
+      g.addColorStop(0, 'rgba(0, 0, 0, 0.8)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(l.x, l.y, l.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+
+    // 2. Emergency red lighting overlay
+    const emerPulse = 0.16 + Math.abs(Math.sin(this.time * 4.5)) * 0.22;
+    const emerLights = [
+      { x: 215, y: 54 },
+      { x: 1020, y: 650 },
+    ];
+    for (const l of emerLights) {
+      const grad = ctx.createRadialGradient(l.x, l.y, 4, l.x, l.y, 130);
+      grad.addColorStop(0, `rgba(239, 68, 68, ${emerPulse})`);
+      grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(l.x, l.y, 130, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
 }
