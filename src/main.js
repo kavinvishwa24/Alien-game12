@@ -81,8 +81,8 @@ document.querySelectorAll('.level-option').forEach((btn) => {
 function startOrRestartGame() {
   environment.reset();
   player.reset();
-  enemies.reset();
   gameState.startNewGame();
+  enemies.reset(gameState.wave);
   menuOverlay.classList.add('hidden');
 }
 
@@ -113,6 +113,7 @@ function update(dt) {
   environment.update(dt);
 
   if (gameState.isPlaying()) {
+    gameState.survivalTime += dt;
     player.update(dt, input, sound);
     enemies.update(dt, player, gameState, environment, sound);
   }
@@ -122,7 +123,7 @@ function render() {
   environment.render(ctx);
   player.render(ctx);
   enemies.render(ctx);
-  hud.render(ctx, gameState, player);
+  hud.render(ctx, gameState, player, enemies);
 }
 
 function gameLoop(timestamp) {

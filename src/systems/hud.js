@@ -9,7 +9,7 @@ export class HUDSystem {
     this.height = height;
   }
 
-  render(ctx, gameState, player) {
+  render(ctx, gameState, player, enemies) {
     // Red damage feedback vignette
     if (player.damageFlashTimer > 0) {
       const alpha = Math.min(0.45, player.damageFlashTimer * 1.8);
@@ -39,15 +39,37 @@ export class HUDSystem {
     ctx.textAlign = 'left';
     ctx.fillText(`HP: ${player.health}/${player.maxHealth}`, barX, barY + 36);
 
-    // Top-center: Score & Wave
+    // Top-center: Score, Wave, Remaining Enemies & Survival Timer
     ctx.textAlign = 'center';
     ctx.font = 'bold 20px "Segoe UI", sans-serif';
     ctx.fillStyle = '#f8fafc';
-    ctx.fillText(`SCORE: ${gameState.score}`, this.width / 2, 36);
+    ctx.fillText(`SCORE: ${gameState.score}`, this.width / 2, 34);
+
+    const mins = Math.floor(gameState.survivalTime / 60);
+    const secs = Math.floor(gameState.survivalTime % 60);
+    const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    const remaining = enemies ? enemies.getRemainingCount() : 0;
 
     ctx.font = '600 14px "Segoe UI", sans-serif';
     ctx.fillStyle = '#38bdf8';
-    ctx.fillText(`WAVE ${gameState.wave}`, this.width / 2, 58);
+    ctx.fillText(`WAVE ${gameState.wave}   •   REMAINING: ${remaining}   •   TIME: ${timeStr}`, this.width / 2, 56);
+
+    // Wave break intermission banner
+    if (gameState.isPlaying() && enemies && enemies.waveBreakTimer > 0) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#4ade80';
+      ctx.font = 'bold 34px "Segoe UI", sans-serif';
+      ctx.fillText(`WAVE ${gameState.wave} CLEARED!`, this.width / 2, this.height / 2 - 20);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '600 18px "Segoe UI", sans-serif';
+      ctx.fillText(
+        `Next wave in ${Math.ceil(enemies.waveBreakTimer)}s...`,
+        this.width / 2,
+        this.height / 2 + 16
+      );
+      ctx.restore();
+    }
 
     // Top-right: High Score & FPS
     ctx.textAlign = 'right';

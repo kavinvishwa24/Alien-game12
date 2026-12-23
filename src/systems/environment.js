@@ -10,6 +10,8 @@ export class EnvironmentSystem {
     this.stars = this._createStars(140);
     this.bgSaucers = this._createBackgroundSaucers(7);
     this.particles = [];
+    this.safeZone = null;
+    this.safeZoneCooldown = 8;
   }
 
   _createStars(count) {
@@ -62,6 +64,15 @@ export class EnvironmentSystem {
 
   reset() {
     this.particles.length = 0;
+    this.safeZone = null;
+    this.safeZoneCooldown = 8;
+  }
+
+  isPlayerInSafeZone(player) {
+    if (!this.safeZone) return false;
+    const dx = player.x - this.safeZone.x;
+    const dy = player.y - this.safeZone.y;
+    return dx * dx + dy * dy <= this.safeZone.radius * this.safeZone.radius;
   }
 
   /**
@@ -98,6 +109,26 @@ export class EnvironmentSystem {
       p.life -= dt;
       if (p.life <= 0) {
         this.particles.splice(i, 1);
+      }
+    }
+
+    // Temporary Safe Zone lifecycle
+    if (this.safeZone) {
+      this.safeZone.life -= dt;
+      if (this.safeZone.life <= 0) {
+        this.safeZone = null;
+        this.safeZoneCooldown = 10 + Math.random() * 5;
+      }
+    } else {
+      this.safeZoneCooldown -= dt;
+      if (this.safeZoneCooldown <= 0) {
+        this.safeZone = {
+          x: 160 + Math.random() * (this.width - 320),
+          y: 120 + Math.random() * (this.height - 240),
+          radius: 75,
+          life: 6.5,
+          maxLife: 6.5,
+        };
       }
     }
   }
@@ -186,6 +217,26 @@ export class EnvironmentSystem {
       ctx.restore();
     }
     ctx.globalAlpha = 1;
+
+    // Temporary Safe Zone
+    if (this.safeZone) {
+      const sz = this.safeZone;
+      const pulseAlpha = 0.22 + Math.sin(this.time * 6) * 0.08;
+      ctx.save();
+      ctx.fillStyle = `rgba(34, 197, 94, ${pulseAlpha})`;
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(sz.x, sz.y, sz.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#bbf7d0';
+      ctx.font = 'bold 12px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`SAFE ZONE (${sz.life.toFixed(1)}s)`, sz.x, sz.y - sz.radius - 8);
+      ctx.restore();
+    }
 
     // Particles
     for (const p of this.particles) {

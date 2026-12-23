@@ -56,22 +56,24 @@ export class EnemySystem {
     this.reset();
   }
 
-  reset() {
+  reset(startWave = 1) {
     this.enemies = [];
     this.disappearEffects = [];
-    this.spawnTimer = 0.8;
+    this.spawnTimer = 0.6;
     this.kills = 0;
+    this.waveBreakTimer = 0;
+    this.enemiesToSpawn = this._calcWaveQuota(startWave);
+  }
+
+  _calcWaveQuota(wave) {
+    return 6 + (wave - 1) * 4;
+  }
+
+  getRemainingCount() {
+    return this.enemiesToSpawn + this.enemies.length;
   }
 
   update(dt, player, gameState, environment, sound) {
-    this.spawnTimer -= dt;
-    const spawnInterval = Math.max(0.35, 1.35 - (gameState.wave - 1) * 0.1);
-
-    if (this.spawnTimer <= 0) {
-      this._spawnEnemy(gameState.wave, environment.isDarkPhase());
-      this.spawnTimer = spawnInterval;
-    }
-
     // Update disappearance effects
     for (let i = this.disappearEffects.length - 1; i >= 0; i--) {
       const fx = this.disappearEffects[i];
@@ -82,38 +84,65 @@ export class EnemySystem {
       }
     }
 
+    // Short break between waves
+    if (this.waveBreakTimer > 0) {
+      this.waveBreakTimer -= dt;
+      if (this.waveBreakTimer <= 0) {
+        this.waveBreakTimer = 0;
+        gameState.wave += 1;
+        this.enemiesToSpawn = this._calcWaveQuota(gameState.wave);
+        this.spawnTimer = 0.4;
+      }
+      return;
+    }
+
+    // Spawn enemies for the current wave
+    if (this.enemiesToSpawn > 0) {
+      this.spawnTimer -= dt;
+      const spawnInterval = Math.max(0.3, 1.25 - (gameState.wave - 1) * 0.1);
+      if (this.spawnTimer <= 0) {
+        this._spawnEnemy(gameState.wave, environment.isDarkPhase());
+        this.enemiesToSpawn -= 1;
+        this.spawnTimer = spawnInterval;
+      }
+    } else if (this.enemies.length === 0) {
+      // Wave cleared -> start 3s intermission break
+      this.waveBreakTimer = 3.0;
+      return;
+    }
+
+    const inSafeZone = environment.isPlayerInSafeZone(player);
+
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
       e.age += dt;
 
-      // Enemy detection & player tracking
+      // Continuously approach & track the player
       const dx = player.x - e.x;
       const dy = player.y - e.y;
-      const dist = Math.hypot(dx, dy);
+      const dist = Math.hypot(dx, dy) || 1;
+      e.tracking = dist <= e.detectRadius;
 
-      if (dist <= e.detectRadius && dist > 1) {
-        e.tracking = true;
-        const targetVx = (dx / dist) * e.speed;
-        const targetVy = (dy / dist) * e.speed;
-        e.vx += (targetVx - e.vx) * Math.min(1, e.trackStrength * dt * 3.5);
-        e.vy += (targetVy - e.vy) * Math.min(1, e.trackStrength * dt * 3.5);
-      } else {
-        e.tracking = false;
-        e.vx += (-e.speed - e.vx) * Math.min(1, dt * 2);
-        e.vy = Math.sin(e.age * e.oscFreq) * e.oscAmp;
-      }
+      const targetVx = (dx / dist) * e.speed;
+      const targetVy = (dy / dist) * e.speed;
+      const steer = e.tracking ? e.trackStrength * 4.0 : 1.8;
+      e.vx += (targetVx - e.vx) * Math.min(1, steer * dt);
+      e.vy += (targetVy - e.vy) * Math.min(1, steer * dt);
 
       e.x += e.vx * dt;
       e.y += e.vy * dt;
 
-      // Keep within vertical bounds
-      if (e.y < e.radius + 16) e.y = e.radius + 16;
-      if (e.y > this.boundsHeight - e.radius - 16) e.y = this.boundsHeight - e.radius - 16;
-
-      // Remove if off-screen left
-      if (e.x < -e.radius * 2) {
-        this.enemies.splice(i, 1);
-        continue;
+      // Repel enemies from temporary Safe Zone
+      if (environment.safeZone) {
+        const sz = environment.safeZone;
+        const sdx = e.x - sz.x;
+        const sdy = e.y - sz.y;
+        const sDist = Math.hypot(sdx, sdy) || 1;
+        const minDist = sz.radius + e.radius;
+        if (sDist < minDist) {
+          e.x = sz.x + (sdx / sDist) * minDist;
+          e.y = sz.y + (sdy / sDist) * minDist;
+        }
       }
 
       // Check collision with player projectiles
@@ -128,9 +157,6 @@ export class EnemySystem {
             this.enemies.splice(i, 1);
             this.kills += 1;
             gameState.addScore(e.score);
-            if (this.kills % 10 === 0) {
-              gameState.wave += 1;
-            }
             destroyed = true;
             break;
           }
@@ -138,8 +164,8 @@ export class EnemySystem {
       }
       if (destroyed) continue;
 
-      // Check collision with player
-      if (this._circlesOverlap(e.x, e.y, e.radius, player.x, player.y, player.radius)) {
+      // Check collision with player (avoidable, shielded inside Safe Zone)
+      if (!inSafeZone && this._circlesOverlap(e.x, e.y, e.radius, player.x, player.y, player.radius)) {
         const tookDamage = player.takeDamage(e.damage);
         this._triggerDisappear(e, environment, sound, '#facc15');
         this.enemies.splice(i, 1);
