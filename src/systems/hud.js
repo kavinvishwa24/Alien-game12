@@ -50,15 +50,8 @@ export class HUDSystem {
     ctx.fillStyle = '#94a3b8';
     ctx.fillText(`FPS: ${gameState.fps}`, this.width - 24, 54);
 
-    // State overlays
-    if (gameState.state === GAME_STATES.MENU) {
-      this._renderOverlay(
-        ctx,
-        'ALIEN GAME',
-        'WASD / Arrows to Move   •   Space to Shoot   •   P to Pause',
-        'Press ENTER or SPACE to Start'
-      );
-    } else if (gameState.state === GAME_STATES.PAUSED) {
+    // State overlays (MENU is rendered by the interactive HTML5 menu overlay)
+    if (gameState.state === GAME_STATES.PAUSED) {
       this._renderOverlay(
         ctx,
         'PAUSED',

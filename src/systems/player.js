@@ -21,7 +21,7 @@ export class PlayerSystem {
     this.projectiles = [];
   }
 
-  update(dt, input) {
+  update(dt, input, sound) {
     let dx = 0;
     let dy = 0;
 
@@ -59,6 +59,7 @@ export class PlayerSystem {
         radius: 5,
       });
       this.fireCooldown = this.fireRate;
+      if (sound) sound.playLaser();
     }
 
     for (let i = this.projectiles.length - 1; i >= 0; i--) {

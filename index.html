@@ -3,12 +3,71 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Alien Game — 1280×720</title>
+  <title>ALIEN NIGHT — 1280×720</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <main class="game-container">
-    <canvas id="gameCanvas" width="1280" height="720" aria-label="Alien Game Canvas"></canvas>
+    <div class="game-stage">
+      <canvas id="gameCanvas" width="1280" height="720" aria-label="Alien Night Game Canvas"></canvas>
+
+      <!-- Main Menu Overlay -->
+      <section id="menuOverlay" class="menu-overlay" aria-label="Main Menu">
+        <div class="menu-content">
+          <p class="menu-eyebrow">SECTOR 7G INVASION</p>
+          <h1 class="game-title">ALIEN NIGHT</h1>
+          <p class="selected-level-badge" id="selectedLevelBadge">Starting Level: Sector 1 (Wave 1)</p>
+
+          <nav class="menu-buttons" aria-label="Game Menu">
+            <button id="btnStart" class="glow-btn primary" type="button">Start Game</button>
+            <button id="btnLevel" class="glow-btn" type="button">Level Selection</button>
+            <button id="btnInstructions" class="glow-btn" type="button">Instructions</button>
+            <button id="btnSound" class="glow-btn" type="button">Sound: ON</button>
+            <button id="btnCredits" class="glow-btn" type="button">Credits</button>
+          </nav>
+        </div>
+
+        <!-- Level Selection Panel -->
+        <div id="panelLevel" class="menu-modal hidden" role="dialog" aria-label="Level Selection">
+          <h2>LEVEL SELECTION</h2>
+          <div class="level-grid">
+            <button class="glow-btn level-option active" data-level="1" type="button">
+              Sector 1 — Scout Wave (Wave 1)
+            </button>
+            <button class="glow-btn level-option" data-level="3" type="button">
+              Sector 2 — Swarm Assault (Wave 3)
+            </button>
+            <button class="glow-btn level-option" data-level="5" type="button">
+              Sector 3 — Mothership Siege (Wave 5)
+            </button>
+          </div>
+          <button class="glow-btn close-modal" data-close="panelLevel" type="button">Back</button>
+        </div>
+
+        <!-- Instructions Panel -->
+        <div id="panelInstructions" class="menu-modal hidden" role="dialog" aria-label="Instructions">
+          <h2>INSTRUCTIONS</h2>
+          <ul class="info-list">
+            <li><strong>Move:</strong> W A S D or Arrow Keys</li>
+            <li><strong>Fire Plasma:</strong> Spacebar</li>
+            <li><strong>Pause / Resume:</strong> P or Enter</li>
+            <li><strong>Objective:</strong> Destroy alien saucers, survive waves, and rack up high scores.</li>
+          </ul>
+          <button class="glow-btn close-modal" data-close="panelInstructions" type="button">Back</button>
+        </div>
+
+        <!-- Credits Panel -->
+        <div id="panelCredits" class="menu-modal hidden" role="dialog" aria-label="Credits">
+          <h2>CREDITS</h2>
+          <ul class="info-list">
+            <li><strong>Game:</strong> ALIEN NIGHT</li>
+            <li><strong>Engine:</strong> HTML5 Canvas 2D (1280×720)</li>
+            <li><strong>Audio:</strong> Web Audio API Synthesizer</li>
+          </ul>
+          <button class="glow-btn close-modal" data-close="panelCredits" type="button">Back</button>
+        </div>
+      </section>
+    </div>
   </main>
   <script type="module" src="src/main.js"></script>
 </body>

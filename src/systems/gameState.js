@@ -13,13 +13,18 @@ export class GameStateSystem {
     this.state = GAME_STATES.MENU;
     this.score = 0;
     this.highScore = 0;
+    this.selectedLevel = 1;
     this.wave = 1;
     this.fps = 60;
   }
 
+  setSelectedLevel(level) {
+    this.selectedLevel = level;
+  }
+
   startNewGame() {
     this.score = 0;
-    this.wave = 1;
+    this.wave = this.selectedLevel;
     this.state = GAME_STATES.PLAYING;
   }
 

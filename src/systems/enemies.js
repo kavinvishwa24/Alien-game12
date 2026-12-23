@@ -14,7 +14,7 @@ export class EnemySystem {
     this.kills = 0;
   }
 
-  update(dt, player, gameState, environment) {
+  update(dt, player, gameState, environment, sound) {
     this.spawnTimer -= dt;
     const spawnInterval = Math.max(0.35, 1.35 - (gameState.wave - 1) * 0.1);
 
@@ -44,6 +44,7 @@ export class EnemySystem {
           e.hp -= 1;
           if (e.hp <= 0) {
             environment.spawnExplosion(e.x, e.y, '#ff6b4a', 14);
+            if (sound) sound.playExplosion();
             this.enemies.splice(i, 1);
             this.kills += 1;
             gameState.addScore(100);
@@ -61,6 +62,7 @@ export class EnemySystem {
       if (this._circlesOverlap(e.x, e.y, e.radius, player.x, player.y, player.radius)) {
         const tookDamage = player.takeDamage(25);
         environment.spawnExplosion(e.x, e.y, '#facc15', 16);
+        if (sound) sound.playExplosion();
         this.enemies.splice(i, 1);
         if (tookDamage && player.health <= 0) {
           gameState.setGameOver();

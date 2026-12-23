@@ -3,6 +3,7 @@ import { EnvironmentSystem } from './systems/environment.js';
 import { PlayerSystem } from './systems/player.js';
 import { EnemySystem } from './systems/enemies.js';
 import { HUDSystem } from './systems/hud.js';
+import { SoundSystem } from './systems/sound.js';
 
 const GAME_WIDTH = 1280;
 const GAME_HEIGHT = 720;
@@ -27,12 +28,62 @@ const environment = new EnvironmentSystem(GAME_WIDTH, GAME_HEIGHT);
 const player = new PlayerSystem(GAME_WIDTH, GAME_HEIGHT);
 const enemies = new EnemySystem(GAME_WIDTH, GAME_HEIGHT);
 const hud = new HUDSystem(GAME_WIDTH, GAME_HEIGHT);
+const sound = new SoundSystem();
+
+const menuOverlay = document.getElementById('menuOverlay');
+const selectedLevelBadge = document.getElementById('selectedLevelBadge');
+const btnStart = document.getElementById('btnStart');
+const btnLevel = document.getElementById('btnLevel');
+const btnInstructions = document.getElementById('btnInstructions');
+const btnSound = document.getElementById('btnSound');
+const btnCredits = document.getElementById('btnCredits');
+
+function openModal(id) {
+  sound.playClick();
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function closeModal(id) {
+  sound.playClick();
+  document.getElementById(id).classList.add('hidden');
+}
+
+btnStart.addEventListener('click', () => {
+  sound.playClick();
+  startOrRestartGame();
+});
+
+btnLevel.addEventListener('click', () => openModal('panelLevel'));
+btnInstructions.addEventListener('click', () => openModal('panelInstructions'));
+btnCredits.addEventListener('click', () => openModal('panelCredits'));
+
+btnSound.addEventListener('click', () => {
+  const isOn = sound.toggle();
+  btnSound.textContent = `Sound: ${isOn ? 'ON' : 'OFF'}`;
+});
+
+document.querySelectorAll('.close-modal').forEach((btn) => {
+  btn.addEventListener('click', () => closeModal(btn.dataset.close));
+});
+
+document.querySelectorAll('.level-option').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    sound.playClick();
+    const level = Number(btn.dataset.level);
+    gameState.setSelectedLevel(level);
+    document.querySelectorAll('.level-option').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedLevelBadge.textContent = `Starting Level: ${btn.textContent.trim()}`;
+    closeModal('panelLevel');
+  });
+});
 
 function startOrRestartGame() {
   environment.reset();
   player.reset();
   enemies.reset();
   gameState.startNewGame();
+  menuOverlay.classList.add('hidden');
 }
 
 window.addEventListener('keydown', (e) => {
@@ -62,8 +113,8 @@ function update(dt) {
   environment.update(dt);
 
   if (gameState.isPlaying()) {
-    player.update(dt, input);
-    enemies.update(dt, player, gameState, environment);
+    player.update(dt, input, sound);
+    enemies.update(dt, player, gameState, environment, sound);
   }
 }
 

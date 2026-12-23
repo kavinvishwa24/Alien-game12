@@ -6,7 +6,9 @@ export class EnvironmentSystem {
   constructor(width, height) {
     this.width = width;
     this.height = height;
+    this.time = 0;
     this.stars = this._createStars(140);
+    this.bgSaucers = this._createBackgroundSaucers(7);
     this.particles = [];
   }
 
@@ -23,6 +25,22 @@ export class EnvironmentSystem {
       });
     }
     return stars;
+  }
+
+  _createBackgroundSaucers(count) {
+    const saucers = [];
+    for (let i = 0; i < count; i++) {
+      const scale = 0.55 + Math.random() * 0.9;
+      saucers.push({
+        x: Math.random() * this.width,
+        y: 70 + Math.random() * (this.height - 180),
+        speed: 22 + Math.random() * 48,
+        scale,
+        phase: Math.random() * Math.PI * 2,
+        beam: Math.random() < 0.45,
+      });
+    }
+    return saucers;
   }
 
   spawnExplosion(x, y, color = '#ff6b4a', count = 14) {
@@ -47,11 +65,22 @@ export class EnvironmentSystem {
   }
 
   update(dt) {
+    this.time += dt;
+
     for (const star of this.stars) {
       star.x -= star.speed * dt;
       if (star.x < 0) {
         star.x = this.width;
         star.y = Math.random() * this.height;
+      }
+    }
+
+    for (const s of this.bgSaucers) {
+      s.x -= s.speed * dt;
+      s.y += Math.sin(this.time * 1.4 + s.phase) * 14 * dt;
+      if (s.x < -80) {
+        s.x = this.width + 80;
+        s.y = 70 + Math.random() * (this.height - 180);
       }
     }
 
@@ -93,6 +122,22 @@ export class EnvironmentSystem {
     ctx.fill();
     ctx.restore();
 
+    // Pulsing alien invasion nebula glow
+    const pulse = 0.14 + Math.sin(this.time * 1.6) * 0.05;
+    const nebula = ctx.createRadialGradient(
+      this.width * 0.5,
+      this.height * 0.45,
+      40,
+      this.width * 0.5,
+      this.height * 0.45,
+      this.width * 0.65
+    );
+    nebula.addColorStop(0, `rgba(168, 85, 247, ${pulse})`);
+    nebula.addColorStop(0.55, `rgba(14, 165, 233, ${pulse * 0.55})`);
+    nebula.addColorStop(1, 'rgba(5, 8, 20, 0)');
+    ctx.fillStyle = nebula;
+    ctx.fillRect(0, 0, this.width, this.height);
+
     // Parallax stars
     for (const star of this.stars) {
       ctx.fillStyle = `rgba(220, 236, 255, ${star.alpha})`;
@@ -100,6 +145,40 @@ export class EnvironmentSystem {
       ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    // Animated background alien invasion saucers
+    for (const s of this.bgSaucers) {
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.scale(s.scale, s.scale);
+      ctx.globalAlpha = 0.28;
+
+      if (s.beam) {
+        const beamGrad = ctx.createLinearGradient(0, 8, 0, 110);
+        beamGrad.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+        beamGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(-10, 8);
+        ctx.lineTo(10, 8);
+        ctx.lineTo(28, 110);
+        ctx.lineTo(-28, 110);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#a855f7';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 26, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(0, -4, 11, Math.PI, 0);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
 
     // Particles
     for (const p of this.particles) {
