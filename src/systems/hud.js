@@ -94,6 +94,50 @@ export class HUDSystem {
     ctx.fillStyle = '#94a3b8';
     ctx.fillText(`FPS: ${gameState.fps}`, this.width - 24, 54);
 
+    // Guided movement tutorial on Wave 1
+    if (gameState.isPlaying() && gameState.wave === 1 && !gameState.extractionActive) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.fillRect(this.width / 2 - 260, this.height - 46, 520, 30);
+      ctx.fillStyle = '#bae6fd';
+      ctx.font = '600 13px "Segoe UI", sans-serif';
+      ctx.fillText(
+        'TUTORIAL: Move with WASD / Arrows  •  Shoot with Space  •  Activate Switches with E',
+        this.width / 2,
+        this.height - 26
+      );
+      ctx.restore();
+    }
+
+    // Extraction Landing Zone & Countdown
+    if (gameState.isPlaying() && gameState.extractionActive) {
+      const ex = 1120;
+      const ey = 360;
+      ctx.save();
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 75, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 14px "Segoe UI", sans-serif';
+      ctx.fillText('RESCUE LANDING ZONE', ex, ey - 84);
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 28px "Segoe UI", sans-serif';
+      ctx.fillText(
+        `EXTRACTION IN ${Math.ceil(gameState.extractionTimer)}s — STAY INSIDE ZONE!`,
+        this.width / 2,
+        110
+      );
+      ctx.restore();
+    }
+
     // State overlays (MENU is rendered by the interactive HTML5 menu overlay)
     if (gameState.state === GAME_STATES.PAUSED) {
       this._renderOverlay(
@@ -108,6 +152,13 @@ export class HUDSystem {
         'GAME OVER',
         `Final Score: ${gameState.score}   •   Wave Reached: ${gameState.wave}`,
         'Press ENTER or R to Restart'
+      );
+    } else if (gameState.state === GAME_STATES.VICTORY) {
+      this._renderOverlay(
+        ctx,
+        'LEVEL 1 COMPLETE!',
+        `Extracted Safely!   •   Final Score: ${gameState.score}`,
+        'Press ENTER or R to Play Again'
       );
     }
   }

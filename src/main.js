@@ -96,7 +96,7 @@ window.addEventListener('keydown', (e) => {
     startOrRestartGame();
   } else if (e.code === 'KeyP' || (gameState.state === GAME_STATES.PAUSED && e.code === 'Enter')) {
     gameState.togglePause();
-  } else if (gameState.state === GAME_STATES.GAME_OVER && (e.code === 'Enter' || e.code === 'KeyR')) {
+  } else if ((gameState.state === GAME_STATES.GAME_OVER || gameState.state === GAME_STATES.VICTORY) && (e.code === 'Enter' || e.code === 'KeyR')) {
     startOrRestartGame();
   } else if (gameState.isPlaying()) {
     if (e.code === 'KeyH' || e.code === 'Digit1') {
@@ -128,7 +128,19 @@ function update(dt) {
     gameState.survivalTime += dt;
     player.update(dt, input, sound);
     environment.collectMedkits(player, sound);
-    enemies.update(dt, player, gameState, environment, sound);
+
+    if (gameState.extractionActive) {
+      if (environment.isPlayerInExtractionZone(player)) {
+        gameState.extractionTimer -= dt;
+        if (gameState.extractionTimer <= 0) {
+          gameState.extractionTimer = 0;
+          gameState.state = GAME_STATES.VICTORY;
+          if (sound) sound.playClick();
+        }
+      }
+    } else {
+      enemies.update(dt, player, gameState, environment, sound);
+    }
   }
 }
 

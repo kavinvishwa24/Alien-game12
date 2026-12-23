@@ -108,8 +108,12 @@ export class EnemySystem {
         this.spawnTimer = spawnInterval;
       }
     } else if (this.enemies.length === 0) {
-      // Wave cleared -> start 3s intermission break
-      this.waveBreakTimer = 3.0;
+      if (gameState.wave >= gameState.targetWaves) {
+        gameState.extractionActive = true;
+      } else {
+        // Wave cleared -> start 3s intermission break
+        this.waveBreakTimer = 3.0;
+      }
       return;
     }
 

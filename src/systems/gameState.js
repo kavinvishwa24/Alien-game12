@@ -3,6 +3,7 @@ export const GAME_STATES = Object.freeze({
   PLAYING: 'PLAYING',
   PAUSED: 'PAUSED',
   GAME_OVER: 'GAME_OVER',
+  VICTORY: 'VICTORY',
 });
 
 /**
@@ -15,6 +16,9 @@ export class GameStateSystem {
     this.highScore = 0;
     this.selectedLevel = 1;
     this.wave = 1;
+    this.targetWaves = 5;
+    this.extractionActive = false;
+    this.extractionTimer = 8.0;
     this.survivalTime = 0;
     this.fps = 60;
   }
@@ -26,6 +30,8 @@ export class GameStateSystem {
   startNewGame() {
     this.score = 0;
     this.wave = this.selectedLevel;
+    this.extractionActive = false;
+    this.extractionTimer = 8.0;
     this.survivalTime = 0;
     this.state = GAME_STATES.PLAYING;
   }

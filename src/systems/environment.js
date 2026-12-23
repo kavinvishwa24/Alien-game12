@@ -108,6 +108,15 @@ export class EnvironmentSystem {
     return dx * dx + dy * dy <= this.safeZone.radius * this.safeZone.radius;
   }
 
+  isPlayerInExtractionZone(player) {
+    const ex = 1120;
+    const ey = 360;
+    const r = 75;
+    const dx = player.x - ex;
+    const dy = player.y - ey;
+    return dx * dx + dy * dy <= r * r;
+  }
+
   /**
    * Returns true during darker environmental phases when Shadow Aliens can appear.
    */
