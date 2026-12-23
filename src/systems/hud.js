@@ -10,6 +10,13 @@ export class HUDSystem {
   }
 
   render(ctx, gameState, player) {
+    // Red damage feedback vignette
+    if (player.damageFlashTimer > 0) {
+      const alpha = Math.min(0.45, player.damageFlashTimer * 1.8);
+      ctx.fillStyle = `rgba(239, 68, 68, ${alpha})`;
+      ctx.fillRect(0, 0, this.width, this.height);
+    }
+
     // Top-left: Health bar
     const barX = 24;
     const barY = 22;

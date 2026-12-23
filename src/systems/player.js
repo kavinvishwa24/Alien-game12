@@ -1,5 +1,6 @@
 /**
- * Manages the player ship: movement, firing, health, and rendering.
+ * Manages the human survival character: smooth 4-direction movement,
+ * idle & walking animations, firing, collision bounds, health, and damage feedback.
  */
 export class PlayerSystem {
   constructor(width, height) {
@@ -9,53 +10,92 @@ export class PlayerSystem {
   }
 
   reset() {
-    this.x = 120;
+    this.x = 160;
     this.y = this.boundsHeight / 2;
-    this.radius = 18;
-    this.speed = 380;
+    this.vx = 0;
+    this.vy = 0;
+    this.radius = 20;
+    this.maxSpeed = 320;
+    this.accel = 2200;
+    this.friction = 14;
+
+    this.facing = 1; // 1 = right, -1 = left
+    this.aimX = 1;
+    this.aimY = 0;
+    this.isMoving = false;
+    this.animTime = 0;
+
     this.maxHealth = 100;
     this.health = this.maxHealth;
     this.fireCooldown = 0;
-    this.fireRate = 0.16;
+    this.fireRate = 0.18;
+
     this.invulnerableTimer = 0;
+    this.damageFlashTimer = 0;
     this.projectiles = [];
   }
 
   update(dt, input, sound) {
-    let dx = 0;
-    let dy = 0;
+    this.animTime += dt;
 
-    if (input.isDown('ArrowUp') || input.isDown('KeyW')) dy -= 1;
-    if (input.isDown('ArrowDown') || input.isDown('KeyS')) dy += 1;
-    if (input.isDown('ArrowLeft') || input.isDown('KeyA')) dx -= 1;
-    if (input.isDown('ArrowRight') || input.isDown('KeyD')) dx += 1;
+    let ix = 0;
+    let iy = 0;
+    if (input.isDown('ArrowUp') || input.isDown('KeyW')) iy -= 1;
+    if (input.isDown('ArrowDown') || input.isDown('KeyS')) iy += 1;
+    if (input.isDown('ArrowLeft') || input.isDown('KeyA')) ix -= 1;
+    if (input.isDown('ArrowRight') || input.isDown('KeyD')) ix += 1;
 
-    if (dx !== 0 && dy !== 0) {
+    if (ix !== 0 && iy !== 0) {
       const inv = 1 / Math.SQRT2;
-      dx *= inv;
-      dy *= inv;
+      ix *= inv;
+      iy *= inv;
     }
 
-    this.x += dx * this.speed * dt;
-    this.y += dy * this.speed * dt;
+    if (ix !== 0 || iy !== 0) {
+      this.vx += ix * this.accel * dt;
+      this.vy += iy * this.accel * dt;
+      const speed = Math.hypot(this.vx, this.vy);
+      if (speed > this.maxSpeed) {
+        this.vx = (this.vx / speed) * this.maxSpeed;
+        this.vy = (this.vy / speed) * this.maxSpeed;
+      }
+      if (ix !== 0) this.facing = ix > 0 ? 1 : -1;
+      this.aimX = ix;
+      this.aimY = iy;
+      this.isMoving = true;
+    } else {
+      // Smooth deceleration
+      const damp = Math.exp(-this.friction * dt);
+      this.vx *= damp;
+      this.vy *= damp;
+      if (Math.hypot(this.vx, this.vy) < 8) {
+        this.vx = 0;
+        this.vy = 0;
+        this.isMoving = false;
+      }
+    }
 
-    // Clamp to playable bounds
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+
+    // Collision bounds clamping
     const pad = 28;
     this.x = Math.max(pad, Math.min(this.boundsWidth - pad, this.x));
     this.y = Math.max(pad, Math.min(this.boundsHeight - pad, this.y));
 
-    if (this.fireCooldown > 0) {
-      this.fireCooldown -= dt;
-    }
-    if (this.invulnerableTimer > 0) {
-      this.invulnerableTimer -= dt;
-    }
+    if (this.fireCooldown > 0) this.fireCooldown -= dt;
+    if (this.invulnerableTimer > 0) this.invulnerableTimer -= dt;
+    if (this.damageFlashTimer > 0) this.damageFlashTimer -= dt;
 
     if (input.isDown('Space') && this.fireCooldown <= 0) {
+      const dirX = this.aimX === 0 && this.aimY === 0 ? this.facing : this.aimX;
+      const dirY = this.aimY;
+      const len = Math.hypot(dirX, dirY) || 1;
       this.projectiles.push({
-        x: this.x + 22,
-        y: this.y,
-        vx: 760,
+        x: this.x + (dirX / len) * 22,
+        y: this.y - 2 + (dirY / len) * 22,
+        vx: (dirX / len) * 760,
+        vy: (dirY / len) * 760,
         radius: 5,
       });
       this.fireCooldown = this.fireRate;
@@ -65,7 +105,13 @@ export class PlayerSystem {
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
       p.x += p.vx * dt;
-      if (p.x > this.boundsWidth + 20) {
+      p.y += p.vy * dt;
+      if (
+        p.x < -20 ||
+        p.x > this.boundsWidth + 20 ||
+        p.y < -20 ||
+        p.y > this.boundsHeight + 20
+      ) {
         this.projectiles.splice(i, 1);
       }
     }
@@ -75,53 +121,78 @@ export class PlayerSystem {
     if (this.invulnerableTimer > 0) return false;
     this.health = Math.max(0, this.health - amount);
     this.invulnerableTimer = 0.75;
+    this.damageFlashTimer = 0.25;
     return true;
   }
 
   render(ctx) {
-    // Player projectiles
+    // Player plasma projectiles
     ctx.fillStyle = '#4ef2ff';
     for (const p of this.projectiles) {
       ctx.beginPath();
-      ctx.ellipse(p.x, p.y, 10, 3.5, 0, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Blink when invulnerable
+    // Invulnerability blink
     if (this.invulnerableTimer > 0 && Math.floor(this.invulnerableTimer * 16) % 2 === 0) {
       return;
     }
 
-    ctx.save();
-    ctx.translate(this.x, this.y);
+    const walkCycle = this.isMoving ? Math.sin(this.animTime * 14) : 0;
+    const idleBob = this.isMoving ? Math.abs(walkCycle) * 2.5 : Math.sin(this.animTime * 3.2) * 1.8;
 
-    // Thruster flame
-    ctx.fillStyle = '#ff9d2e';
+    ctx.save();
+    ctx.translate(this.x, this.y - idleBob);
+    ctx.scale(this.facing, 1);
+
+    const hitTint = this.damageFlashTimer > 0;
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
     ctx.beginPath();
-    ctx.moveTo(-18, -6);
-    ctx.lineTo(-30 - Math.random() * 8, 0);
-    ctx.lineTo(-18, 6);
-    ctx.closePath();
+    ctx.ellipse(0, 22 + idleBob, 14, 5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Ship hull
-    ctx.fillStyle = '#38bdf8';
-    ctx.strokeStyle = '#bae6fd';
-    ctx.lineWidth = 2;
+    // Survival backpack
+    ctx.fillStyle = hitTint ? '#ef4444' : '#334155';
+    ctx.fillRect(-13, -8, 7, 16);
+
+    // Legs (walking animation)
+    ctx.strokeStyle = hitTint ? '#fca5a5' : '#1e293b';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(22, 0);
-    ctx.lineTo(-16, -15);
-    ctx.lineTo(-10, 0);
-    ctx.lineTo(-16, 15);
-    ctx.closePath();
+    ctx.moveTo(-4, 10);
+    ctx.lineTo(-4 + walkCycle * 8, 21);
+    ctx.moveTo(4, 10);
+    ctx.lineTo(4 - walkCycle * 8, 21);
+    ctx.stroke();
+
+    // Torso (tactical survival jacket)
+    ctx.fillStyle = hitTint ? '#ef4444' : '#0284c7';
+    ctx.strokeStyle = hitTint ? '#fecaca' : '#7dd3fc';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(-9, -9, 18, 20, 4);
     ctx.fill();
     ctx.stroke();
 
-    // Cockpit
-    ctx.fillStyle = '#e0f2fe';
+    // Head / Helmet
+    ctx.fillStyle = hitTint ? '#f87171' : '#e2e8f0';
     ctx.beginPath();
-    ctx.ellipse(4, 0, 7, 4, 0, 0, Math.PI * 2);
+    ctx.arc(0, -16, 9, 0, Math.PI * 2);
     ctx.fill();
+
+    // Visor
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(1, -19, 8, 5);
+
+    // Plasma rifle
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(4, -2, 18, 5);
+    ctx.fillStyle = '#4ef2ff';
+    ctx.fillRect(19, -1, 4, 3);
 
     ctx.restore();
   }
