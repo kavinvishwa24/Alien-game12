@@ -101,7 +101,11 @@ window.addEventListener('keydown', (e) => {
   } else if (gameState.isPlaying()) {
     if (e.code === 'KeyH' || e.code === 'Digit1') {
       player.useMedkit(sound);
-    } else if (e.code === 'KeyE' || e.code === 'Digit2') {
+    } else if (e.code === 'KeyE') {
+      if (!environment.tryInteractSwitch(player, sound)) {
+        player.useEmergencySupply(sound);
+      }
+    } else if (e.code === 'Digit2') {
       player.useEmergencySupply(sound);
     } else if (e.code === 'KeyF') {
       player.toggleFlashlight(sound);

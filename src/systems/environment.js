@@ -15,6 +15,7 @@ export class EnvironmentSystem {
     this.safeZoneCooldown = 8;
     this.medkits = [];
     this.medkitCooldown = 12;
+    this.switches = this._createSwitches();
   }
 
   _createStars(count) {
@@ -65,12 +66,39 @@ export class EnvironmentSystem {
     }
   }
 
+  _createSwitches() {
+    return [
+      { id: 'generator', label: 'Emergency Generator', x: 240, y: 210, active: false, anim: 0 },
+      { id: 'door', label: 'Security Door', x: 640, y: 110, active: false, anim: 0 },
+      { id: 'floodlight', label: 'Floodlights', x: 1000, y: 230, active: false, anim: 0 },
+      { id: 'barrier', label: 'Electrical Barrier', x: 640, y: 560, active: false, anim: 0 },
+    ];
+  }
+
   reset() {
     this.particles.length = 0;
     this.safeZone = null;
     this.safeZoneCooldown = 8;
     this.medkits.length = 0;
     this.medkitCooldown = 12;
+    this.switches = this._createSwitches();
+  }
+
+  tryInteractSwitch(player, sound) {
+    for (const sw of this.switches) {
+      const dist = Math.hypot(player.x - sw.x, player.y - sw.y);
+      if (dist <= 58) {
+        sw.active = !sw.active;
+        sw.anim = 0.6;
+        this.spawnExplosion(sw.x, sw.y, sw.active ? '#38bdf8' : '#94a3b8', 12);
+        if (sw.id === 'generator' && sw.active) {
+          player.addResource('energy', 20);
+        }
+        if (sound) sound.playClick();
+        return true;
+      }
+    }
+    return false;
   }
 
   isPlayerInSafeZone(player) {
@@ -153,6 +181,12 @@ export class EnvironmentSystem {
       }
     }
 
+    for (const sw of this.switches) {
+      if (sw.anim > 0) {
+        sw.anim = Math.max(0, sw.anim - dt);
+      }
+    }
+
     // Limited Resource Pickups spawning (max 3 active on map)
     if (this.medkits.length < 3) {
       this.medkitCooldown -= dt;
@@ -200,6 +234,18 @@ export class EnvironmentSystem {
     planetGrad.addColorStop(1, 'rgba(18, 32, 68, 0.05)');
     ctx.fillStyle = planetGrad;
     ctx.fill();
+    // Floodlights cutout when Floodlights switch is active
+    const flood = this.switches.find((s) => s.id === 'floodlight');
+    if (flood && flood.active) {
+      const fg = ctx.createRadialGradient(flood.x, flood.y, 20, flood.x, flood.y, 340);
+      fg.addColorStop(0, 'rgba(0, 0, 0, 0.95)');
+      fg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(flood.x, flood.y, 340, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     ctx.restore();
 
     // Pulsing alien invasion nebula glow
@@ -258,7 +304,19 @@ export class EnvironmentSystem {
       ctx.beginPath();
       ctx.arc(0, -4, 11, Math.PI, 0);
       ctx.fill();
-      ctx.restore();
+      // Floodlights cutout when Floodlights switch is active
+    const flood = this.switches.find((s) => s.id === 'floodlight');
+    if (flood && flood.active) {
+      const fg = ctx.createRadialGradient(flood.x, flood.y, 20, flood.x, flood.y, 340);
+      fg.addColorStop(0, 'rgba(0, 0, 0, 0.95)');
+      fg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(flood.x, flood.y, 340, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
     }
     ctx.globalAlpha = 1;
 
@@ -279,7 +337,19 @@ export class EnvironmentSystem {
       ctx.font = 'bold 12px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(`SAFE ZONE (${sz.life.toFixed(1)}s)`, sz.x, sz.y - sz.radius - 8);
-      ctx.restore();
+      // Floodlights cutout when Floodlights switch is active
+    const flood = this.switches.find((s) => s.id === 'floodlight');
+    if (flood && flood.active) {
+      const fg = ctx.createRadialGradient(flood.x, flood.y, 20, flood.x, flood.y, 340);
+      fg.addColorStop(0, 'rgba(0, 0, 0, 0.95)');
+      fg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(flood.x, flood.y, 340, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
     }
 
     // Resource Pickups (Medkits, Energy Cells, Flashlight Battery, Emergency Supplies)
@@ -299,7 +369,116 @@ export class EnvironmentSystem {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(m.label, 0, 1);
-      ctx.restore();
+      // Floodlights cutout when Floodlights switch is active
+    const flood = this.switches.find((s) => s.id === 'floodlight');
+    if (flood && flood.active) {
+      const fg = ctx.createRadialGradient(flood.x, flood.y, 20, flood.x, flood.y, 340);
+      fg.addColorStop(0, 'rgba(0, 0, 0, 0.95)');
+      fg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(flood.x, flood.y, 340, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    }
+
+    // Interactive Facility Switches & Systems
+    for (const sw of this.switches) {
+      ctx.save();
+      ctx.translate(sw.x, sw.y);
+
+      // Activation pulse ring
+      if (sw.anim > 0) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.globalAlpha = sw.anim / 0.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, 22 + (0.6 - sw.anim) * 45, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // Switch console
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = sw.active ? '#22c55e' : '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-14, -14, 28, 28, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Status LED
+      ctx.fillStyle = sw.active ? '#4ade80' : '#ef4444';
+      ctx.beginPath();
+      ctx.arc(0, 0, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Status text
+      ctx.fillStyle = sw.active ? '#86efac' : '#cbd5e1';
+      ctx.font = 'bold 11px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${sw.label}: ${sw.active ? 'ON' : 'OFF'}`, 0, -20);
+      // Floodlights cutout when Floodlights switch is active
+    const flood = this.switches.find((s) => s.id === 'floodlight');
+    if (flood && flood.active) {
+      const fg = ctx.createRadialGradient(flood.x, flood.y, 20, flood.x, flood.y, 340);
+      fg.addColorStop(0, 'rgba(0, 0, 0, 0.95)');
+      fg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(flood.x, flood.y, 340, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    }
+
+    // Electrical Barrier beam when active
+    const barrier = this.switches.find((s) => s.id === 'barrier');
+    if (barrier && barrier.active) {
+      ctx.save();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(barrier.x - 120, barrier.y + 34);
+      ctx.lineTo(barrier.x + 120, barrier.y + 34);
+      ctx.stroke();
+      // Floodlights cutout when Floodlights switch is active
+    const flood = this.switches.find((s) => s.id === 'floodlight');
+    if (flood && flood.active) {
+      const fg = ctx.createRadialGradient(flood.x, flood.y, 20, flood.x, flood.y, 340);
+      fg.addColorStop(0, 'rgba(0, 0, 0, 0.95)');
+      fg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(flood.x, flood.y, 340, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    }
+
+    // Security Door bar when active
+    const door = this.switches.find((s) => s.id === 'door');
+    if (door && door.active) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
+      ctx.fillRect(door.x - 90, door.y + 26, 180, 12);
+      // Floodlights cutout when Floodlights switch is active
+    const flood = this.switches.find((s) => s.id === 'floodlight');
+    if (flood && flood.active) {
+      const fg = ctx.createRadialGradient(flood.x, flood.y, 20, flood.x, flood.y, 340);
+      fg.addColorStop(0, 'rgba(0, 0, 0, 0.95)');
+      fg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(flood.x, flood.y, 340, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
     }
 
     // Particles
@@ -425,6 +604,18 @@ export class EnvironmentSystem {
       ctx.fill();
     }
 
+    // Floodlights cutout when Floodlights switch is active
+    const flood = this.switches.find((s) => s.id === 'floodlight');
+    if (flood && flood.active) {
+      const fg = ctx.createRadialGradient(flood.x, flood.y, 20, flood.x, flood.y, 340);
+      fg.addColorStop(0, 'rgba(0, 0, 0, 0.95)');
+      fg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(flood.x, flood.y, 340, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     ctx.restore();
   }
 
@@ -485,6 +676,18 @@ export class EnvironmentSystem {
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(l.x, l.y, l.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Floodlights cutout when Floodlights switch is active
+    const flood = this.switches.find((s) => s.id === 'floodlight');
+    if (flood && flood.active) {
+      const fg = ctx.createRadialGradient(flood.x, flood.y, 20, flood.x, flood.y, 340);
+      fg.addColorStop(0, 'rgba(0, 0, 0, 0.95)');
+      fg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(flood.x, flood.y, 340, 0, Math.PI * 2);
       ctx.fill();
     }
 
