@@ -32,13 +32,19 @@
           <h2>LEVEL SELECTION</h2>
           <div class="level-grid">
             <button class="glow-btn level-option active" data-level="1" type="button">
-              Sector 1 — Scout Wave (Wave 1)
+              Level 1 — Outpost Breach (Phases 1–5)
+            </button>
+            <button class="glow-btn level-option" data-level="2" type="button">
+              Level 2 — Dark Corridor (Phases 6–10)
             </button>
             <button class="glow-btn level-option" data-level="3" type="button">
-              Sector 2 — Swarm Assault (Wave 3)
+              Level 3 — Swarm Sector (Phases 11–15)
+            </button>
+            <button class="glow-btn level-option" data-level="4" type="button">
+              Level 4 — Reactor Core (Phases 16–20)
             </button>
             <button class="glow-btn level-option" data-level="5" type="button">
-              Sector 3 — Mothership Siege (Wave 5)
+              Level 5 — Mothership Siege (Phases 21–25)
             </button>
           </div>
           <button class="glow-btn close-modal" data-close="panelLevel" type="button">Back</button>
@@ -81,6 +87,12 @@
       </section>
     </div>
   </main>
-  <script type="module" src="src/main.js"></script>
+  <script src="src/systems/sound.js"></script>
+  <script src="src/systems/gameState.js"></script>
+  <script src="src/systems/environment.js"></script>
+  <script src="src/systems/player.js"></script>
+  <script src="src/systems/enemies.js"></script>
+  <script src="src/systems/hud.js"></script>
+  <script src="src/main.js"></script>
 </body>
 </html>

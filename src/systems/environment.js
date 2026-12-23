@@ -3,7 +3,7 @@
  * animated alien invasion saucers, temporary safe zones, medical supplies,
  * and explosion particles.
  */
-export class EnvironmentSystem {
+class EnvironmentSystem {
   constructor(width, height) {
     this.width = width;
     this.height = height;

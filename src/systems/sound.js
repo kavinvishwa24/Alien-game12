@@ -1,7 +1,7 @@
 /**
  * Lightweight Web Audio API sound synthesizer for laser, explosion, and UI sounds.
  */
-export class SoundSystem {
+class SoundSystem {
   constructor() {
     this.enabled = true;
     this.ctx = null;

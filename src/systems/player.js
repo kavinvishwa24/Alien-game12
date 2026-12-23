@@ -2,7 +2,7 @@
  * Manages the human survival character: smooth 4-direction movement,
  * idle & walking animations, firing, collision bounds, health, and damage feedback.
  */
-export class PlayerSystem {
+class PlayerSystem {
   constructor(width, height) {
     this.boundsWidth = width;
     this.boundsHeight = height;

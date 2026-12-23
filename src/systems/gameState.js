@@ -1,4 +1,4 @@
-export const GAME_STATES = Object.freeze({
+const GAME_STATES = Object.freeze({
   MENU: 'MENU',
   PLAYING: 'PLAYING',
   PAUSED: 'PAUSED',
@@ -9,7 +9,7 @@ export const GAME_STATES = Object.freeze({
 /**
  * Manages game lifecycle states, score, wave progression, and high score.
  */
-export class GameStateSystem {
+class GameStateSystem {
   constructor() {
     this.state = GAME_STATES.MENU;
     this.score = 0;

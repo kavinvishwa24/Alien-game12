@@ -1,9 +1,4 @@
-import { GAME_STATES, GameStateSystem } from './systems/gameState.js';
-import { EnvironmentSystem } from './systems/environment.js';
-import { PlayerSystem } from './systems/player.js';
-import { EnemySystem } from './systems/enemies.js';
-import { HUDSystem } from './systems/hud.js';
-import { SoundSystem } from './systems/sound.js';
+// Main game entry point (loaded after src/systems/*.js)
 
 const GAME_WIDTH = 1280;
 const GAME_HEIGHT = 720;
@@ -18,10 +13,33 @@ canvas.height = GAME_HEIGHT;
 
 const input = {
   keys: new Set(),
+  mouseDown: false,
   isDown(code) {
+    if (code === 'Space' && this.mouseDown) return true;
     return this.keys.has(code);
   },
 };
+
+canvas.addEventListener('mousedown', (e) => {
+  if (e.button === 0 && gameState.isPlaying()) {
+    input.mouseDown = true;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = GAME_WIDTH / rect.width;
+    const scaleY = GAME_HEIGHT / rect.height;
+    const mx = (e.clientX - rect.left) * scaleX;
+    const my = (e.clientY - rect.top) * scaleY;
+    const dx = mx - player.x;
+    const dy = my - player.y;
+    const len = Math.hypot(dx, dy) || 1;
+    player.aimX = dx / len;
+    player.aimY = dy / len;
+    player.facing = dx >= 0 ? 1 : -1;
+  }
+});
+
+window.addEventListener('mouseup', () => {
+  input.mouseDown = false;
+});
 
 const gameState = new GameStateSystem();
 const environment = new EnvironmentSystem(GAME_WIDTH, GAME_HEIGHT);

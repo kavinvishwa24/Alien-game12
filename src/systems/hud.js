@@ -1,9 +1,9 @@
-import { GAME_STATES } from './gameState.js';
+// HUDSystem uses global GAME_STATES
 
 /**
  * Renders the Heads-Up Display (health, score, wave, FPS) and state overlays.
  */
-export class HUDSystem {
+class HUDSystem {
   constructor(width, height) {
     this.width = width;
     this.height = height;

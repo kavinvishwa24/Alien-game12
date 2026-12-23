@@ -49,7 +49,7 @@ const ALIEN_TYPES = {
  * Manages alien enemies: Small, Fast, Heavy, and Shadow aliens,
  * with movement animations, player detection/tracking, collisions, and disappearance effects.
  */
-export class EnemySystem {
+class EnemySystem {
   constructor(width, height) {
     this.boundsWidth = width;
     this.boundsHeight = height;
