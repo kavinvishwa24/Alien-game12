@@ -31,12 +31,16 @@ const hud = new HUDSystem(GAME_WIDTH, GAME_HEIGHT);
 const sound = new SoundSystem();
 
 const menuOverlay = document.getElementById('menuOverlay');
+const pauseOverlay = document.getElementById('pauseOverlay');
 const selectedLevelBadge = document.getElementById('selectedLevelBadge');
 const btnStart = document.getElementById('btnStart');
 const btnLevel = document.getElementById('btnLevel');
 const btnInstructions = document.getElementById('btnInstructions');
 const btnSound = document.getElementById('btnSound');
 const btnCredits = document.getElementById('btnCredits');
+const btnResume = document.getElementById('btnResume');
+const btnRestartLevel = document.getElementById('btnRestartLevel');
+const btnMainMenu = document.getElementById('btnMainMenu');
 
 function openModal(id) {
   sound.playClick();
@@ -78,12 +82,32 @@ document.querySelectorAll('.level-option').forEach((btn) => {
   });
 });
 
+btnResume.addEventListener('click', () => {
+  sound.playClick();
+  gameState.togglePause();
+  pauseOverlay.classList.add('hidden');
+});
+
+btnRestartLevel.addEventListener('click', () => {
+  sound.playClick();
+  pauseOverlay.classList.add('hidden');
+  startOrRestartGame();
+});
+
+btnMainMenu.addEventListener('click', () => {
+  sound.playClick();
+  pauseOverlay.classList.add('hidden');
+  gameState.state = GAME_STATES.MENU;
+  menuOverlay.classList.remove('hidden');
+});
+
 function startOrRestartGame() {
   environment.reset();
   player.reset();
   gameState.startNewGame();
   enemies.reset(gameState.wave);
   menuOverlay.classList.add('hidden');
+  pauseOverlay.classList.add('hidden');
 }
 
 window.addEventListener('keydown', (e) => {
@@ -96,6 +120,7 @@ window.addEventListener('keydown', (e) => {
     startOrRestartGame();
   } else if (e.code === 'KeyP' || (gameState.state === GAME_STATES.PAUSED && e.code === 'Enter')) {
     gameState.togglePause();
+    pauseOverlay.classList.toggle('hidden', gameState.state !== GAME_STATES.PAUSED);
   } else if ((gameState.state === GAME_STATES.GAME_OVER || gameState.state === GAME_STATES.VICTORY) && (e.code === 'Enter' || e.code === 'KeyR')) {
     startOrRestartGame();
   } else if (gameState.isPlaying()) {
@@ -127,6 +152,10 @@ function triggerShake(duration = 0.2) {
 }
 
 function update(dt) {
+  if (gameState.state === GAME_STATES.PAUSED) {
+    return;
+  }
+
   environment.update(dt);
 
   if (shakeTimer > 0) {
