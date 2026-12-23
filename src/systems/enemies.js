@@ -190,6 +190,8 @@ export class EnemySystem {
       const walls = [
         { x: 40, y: 26, w: 170, h: 56 },
         { x: 1020, y: 620, w: 210, h: 74 },
+        { x: 260, y: 580, w: 68, h: 34 },
+        { x: 910, y: 110, w: 74, h: 36 },
       ];
       for (const w of walls) {
         const closestX = Math.max(w.x, Math.min(e.x, w.x + w.w));

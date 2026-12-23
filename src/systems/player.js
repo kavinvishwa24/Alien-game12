@@ -91,10 +91,29 @@ export class PlayerSystem {
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 
-    // Collision bounds clamping
+    // Collision bounds clamping (walls)
     const pad = 28;
     this.x = Math.max(pad, Math.min(this.boundsWidth - pad, this.x));
     this.y = Math.max(pad, Math.min(this.boundsHeight - pad, this.y));
+
+    // Player and solid walls / environmental obstacles collision
+    const obstacles = [
+      { x: 40, y: 26, w: 170, h: 56 },
+      { x: 1020, y: 620, w: 210, h: 74 },
+      { x: 260, y: 580, w: 68, h: 34 },
+      { x: 910, y: 110, w: 74, h: 36 },
+    ];
+    for (const o of obstacles) {
+      const closestX = Math.max(o.x, Math.min(this.x, o.x + o.w));
+      const closestY = Math.max(o.y, Math.min(this.y, o.y + o.h));
+      const dx = this.x - closestX;
+      const dy = this.y - closestY;
+      const dist = Math.hypot(dx, dy);
+      if (dist < this.radius && dist > 0.001) {
+        this.x = closestX + (dx / dist) * this.radius;
+        this.y = closestY + (dy / dist) * this.radius;
+      }
+    }
 
     if (this.fireCooldown > 0) this.fireCooldown -= dt;
     if (this.invulnerableTimer > 0) this.invulnerableTimer -= dt;
