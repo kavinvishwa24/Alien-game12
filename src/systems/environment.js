@@ -64,6 +64,13 @@ export class EnvironmentSystem {
     this.particles.length = 0;
   }
 
+  /**
+   * Returns true during darker environmental phases when Shadow Aliens can appear.
+   */
+  isDarkPhase() {
+    return Math.sin(this.time * 0.35) < -0.15;
+  }
+
   update(dt) {
     this.time += dt;
 

@@ -1,5 +1,53 @@
+const ALIEN_TYPES = {
+  small: {
+    radius: 16,
+    speed: 170,
+    hp: 1,
+    damage: 20,
+    score: 100,
+    detectRadius: 340,
+    trackStrength: 0.55,
+    color: '#a855f7',
+    accent: '#f5d0fe',
+  },
+  fast: {
+    radius: 13,
+    speed: 285,
+    hp: 1,
+    damage: 15,
+    score: 150,
+    detectRadius: 420,
+    trackStrength: 0.85,
+    color: '#06b6d4',
+    accent: '#a5f3fc',
+  },
+  heavy: {
+    radius: 26,
+    speed: 95,
+    hp: 4,
+    damage: 35,
+    score: 300,
+    detectRadius: 300,
+    trackStrength: 0.35,
+    color: '#e11d48',
+    accent: '#fda4af',
+  },
+  shadow: {
+    radius: 18,
+    speed: 215,
+    hp: 2,
+    damage: 25,
+    score: 250,
+    detectRadius: 480,
+    trackStrength: 0.9,
+    color: '#1e1b4b',
+    accent: '#818cf8',
+  },
+};
+
 /**
- * Manages alien enemies: spawning, wave scaling, movement, and collisions.
+ * Manages alien enemies: Small, Fast, Heavy, and Shadow aliens,
+ * with movement animations, player detection/tracking, collisions, and disappearance effects.
  */
 export class EnemySystem {
   constructor(width, height) {
@@ -10,6 +58,7 @@ export class EnemySystem {
 
   reset() {
     this.enemies = [];
+    this.disappearEffects = [];
     this.spawnTimer = 0.8;
     this.kills = 0;
   }
@@ -19,15 +68,47 @@ export class EnemySystem {
     const spawnInterval = Math.max(0.35, 1.35 - (gameState.wave - 1) * 0.1);
 
     if (this.spawnTimer <= 0) {
-      this._spawnEnemy(gameState.wave);
+      this._spawnEnemy(gameState.wave, environment.isDarkPhase());
       this.spawnTimer = spawnInterval;
+    }
+
+    // Update disappearance effects
+    for (let i = this.disappearEffects.length - 1; i >= 0; i--) {
+      const fx = this.disappearEffects[i];
+      fx.life -= dt;
+      fx.radius += 55 * dt;
+      if (fx.life <= 0) {
+        this.disappearEffects.splice(i, 1);
+      }
     }
 
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
       e.age += dt;
-      e.x -= e.speed * dt;
-      e.y += Math.sin(e.age * e.oscFreq) * e.oscAmp * dt;
+
+      // Enemy detection & player tracking
+      const dx = player.x - e.x;
+      const dy = player.y - e.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist <= e.detectRadius && dist > 1) {
+        e.tracking = true;
+        const targetVx = (dx / dist) * e.speed;
+        const targetVy = (dy / dist) * e.speed;
+        e.vx += (targetVx - e.vx) * Math.min(1, e.trackStrength * dt * 3.5);
+        e.vy += (targetVy - e.vy) * Math.min(1, e.trackStrength * dt * 3.5);
+      } else {
+        e.tracking = false;
+        e.vx += (-e.speed - e.vx) * Math.min(1, dt * 2);
+        e.vy = Math.sin(e.age * e.oscFreq) * e.oscAmp;
+      }
+
+      e.x += e.vx * dt;
+      e.y += e.vy * dt;
+
+      // Keep within vertical bounds
+      if (e.y < e.radius + 16) e.y = e.radius + 16;
+      if (e.y > this.boundsHeight - e.radius - 16) e.y = this.boundsHeight - e.radius - 16;
 
       // Remove if off-screen left
       if (e.x < -e.radius * 2) {
@@ -43,11 +124,10 @@ export class EnemySystem {
           player.projectiles.splice(j, 1);
           e.hp -= 1;
           if (e.hp <= 0) {
-            environment.spawnExplosion(e.x, e.y, '#ff6b4a', 14);
-            if (sound) sound.playExplosion();
+            this._triggerDisappear(e, environment, sound);
             this.enemies.splice(i, 1);
             this.kills += 1;
-            gameState.addScore(100);
+            gameState.addScore(e.score);
             if (this.kills % 10 === 0) {
               gameState.wave += 1;
             }
@@ -60,9 +140,8 @@ export class EnemySystem {
 
       // Check collision with player
       if (this._circlesOverlap(e.x, e.y, e.radius, player.x, player.y, player.radius)) {
-        const tookDamage = player.takeDamage(25);
-        environment.spawnExplosion(e.x, e.y, '#facc15', 16);
-        if (sound) sound.playExplosion();
+        const tookDamage = player.takeDamage(e.damage);
+        this._triggerDisappear(e, environment, sound, '#facc15');
         this.enemies.splice(i, 1);
         if (tookDamage && player.health <= 0) {
           gameState.setGameOver();
@@ -71,18 +150,53 @@ export class EnemySystem {
     }
   }
 
-  _spawnEnemy(wave) {
-    const radius = 16 + Math.random() * 10;
-    const speed = 150 + Math.random() * 110 + (wave - 1) * 18;
+  _triggerDisappear(enemy, environment, sound, overrideColor = null) {
+    const color = overrideColor || enemy.accent;
+    environment.spawnExplosion(enemy.x, enemy.y, color, 16);
+    this.disappearEffects.push({
+      x: enemy.x,
+      y: enemy.y,
+      radius: enemy.radius,
+      life: 0.3,
+      maxLife: 0.3,
+      color,
+    });
+    if (sound) sound.playExplosion();
+  }
+
+  _pickType(wave, isDarkPhase) {
+    const roll = Math.random();
+    if (isDarkPhase && roll < 0.25) return 'shadow';
+    if (wave >= 2 && roll < 0.5) return 'fast';
+    if (wave >= 3 && roll < 0.72) return 'heavy';
+    return 'small';
+  }
+
+  _spawnEnemy(wave, isDarkPhase) {
+    const type = this._pickType(wave, isDarkPhase);
+    const cfg = ALIEN_TYPES[type];
+    const speedBoost = (wave - 1) * 12;
+
     this.enemies.push({
-      x: this.boundsWidth + radius,
-      y: 48 + Math.random() * (this.boundsHeight - 96),
-      radius,
-      speed,
-      hp: wave >= 3 && Math.random() < 0.25 ? 2 : 1,
+      type,
+      x: this.boundsWidth + cfg.radius,
+      y: 52 + Math.random() * (this.boundsHeight - 104),
+      vx: -(cfg.speed + speedBoost),
+      vy: 0,
+      radius: cfg.radius,
+      speed: cfg.speed + speedBoost,
+      hp: cfg.hp,
+      maxHp: cfg.hp,
+      damage: cfg.damage,
+      score: cfg.score,
+      detectRadius: cfg.detectRadius,
+      trackStrength: cfg.trackStrength,
+      color: cfg.color,
+      accent: cfg.accent,
+      tracking: false,
       age: 0,
-      oscFreq: 2 + Math.random() * 3,
-      oscAmp: 35 + Math.random() * 55,
+      oscFreq: 2 + Math.random() * 2.5,
+      oscAmp: 35 + Math.random() * 45,
     });
   }
 
@@ -94,24 +208,51 @@ export class EnemySystem {
   }
 
   render(ctx) {
-    for (const e of this.enemies) {
+    // Disappearance shockwave rings
+    for (const fx of this.disappearEffects) {
+      const alpha = Math.max(0, fx.life / fx.maxLife);
       ctx.save();
-      ctx.translate(e.x, e.y);
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = fx.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(fx.x, fx.y, fx.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
-      // Alien saucer body
-      ctx.fillStyle = e.hp > 1 ? '#f43f5e' : '#a855f7';
-      ctx.strokeStyle = '#f5d0fe';
+    for (const e of this.enemies) {
+      const hover = Math.sin(e.age * 5) * 3;
+      ctx.save();
+      ctx.translate(e.x, e.y + hover);
+
+      if (e.type === 'shadow') {
+        ctx.globalAlpha = 0.72;
+      }
+
+      // Saucer / hull
+      ctx.fillStyle = e.color;
+      ctx.strokeStyle = e.accent;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(0, 2, e.radius, e.radius * 0.55, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 2, e.radius, e.radius * 0.56, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Dome
-      ctx.fillStyle = '#67e8f9';
+      // Dome / glowing core
+      ctx.fillStyle = e.tracking ? '#facc15' : '#67e8f9';
       ctx.beginPath();
-      ctx.arc(0, -4, e.radius * 0.45, Math.PI, 0);
+      ctx.arc(0, -4, e.radius * 0.42, Math.PI, 0);
       ctx.fill();
+
+      // Heavy alien HP bar when damaged
+      if (e.maxHp > 1 && e.hp < e.maxHp) {
+        const w = e.radius * 1.6;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+        ctx.fillRect(-w / 2, -e.radius - 10, w, 5);
+        ctx.fillStyle = '#f43f5e';
+        ctx.fillRect(-w / 2, -e.radius - 10, w * (e.hp / e.maxHp), 5);
+      }
 
       ctx.restore();
     }
