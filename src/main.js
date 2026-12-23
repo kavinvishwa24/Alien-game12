@@ -115,6 +115,7 @@ function update(dt) {
   if (gameState.isPlaying()) {
     gameState.survivalTime += dt;
     player.update(dt, input, sound);
+    environment.collectMedkits(player, sound);
     enemies.update(dt, player, gameState, environment, sound);
   }
 }

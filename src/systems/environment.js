@@ -1,6 +1,7 @@
 /**
  * Renders and updates the space environment: parallax starfield,
- * distant planet, and explosion/thruster particles.
+ * animated alien invasion saucers, temporary safe zones, medical supplies,
+ * and explosion particles.
  */
 export class EnvironmentSystem {
   constructor(width, height) {
@@ -12,6 +13,8 @@ export class EnvironmentSystem {
     this.particles = [];
     this.safeZone = null;
     this.safeZoneCooldown = 8;
+    this.medkits = [];
+    this.medkitCooldown = 12;
   }
 
   _createStars(count) {
@@ -66,6 +69,8 @@ export class EnvironmentSystem {
     this.particles.length = 0;
     this.safeZone = null;
     this.safeZoneCooldown = 8;
+    this.medkits.length = 0;
+    this.medkitCooldown = 12;
   }
 
   isPlayerInSafeZone(player) {
@@ -80,6 +85,22 @@ export class EnvironmentSystem {
    */
   isDarkPhase() {
     return Math.sin(this.time * 0.35) < -0.15;
+  }
+
+  collectMedkits(player, sound) {
+    for (let i = this.medkits.length - 1; i >= 0; i--) {
+      const m = this.medkits[i];
+      const dx = player.x - m.x;
+      const dy = player.y - m.y;
+      const r = player.radius + m.radius;
+      if (dx * dx + dy * dy <= r * r) {
+        if (player.heal(m.healAmount)) {
+          this.spawnExplosion(m.x, m.y, '#4ade80', 10);
+          if (sound) sound.playClick();
+          this.medkits.splice(i, 1);
+        }
+      }
+    }
   }
 
   update(dt) {
@@ -129,6 +150,20 @@ export class EnvironmentSystem {
           life: 6.5,
           maxLife: 6.5,
         };
+      }
+    }
+
+    // Limited Medical Supplies spawning (max 1 active at a time)
+    if (this.medkits.length === 0) {
+      this.medkitCooldown -= dt;
+      if (this.medkitCooldown <= 0) {
+        this.medkits.push({
+          x: 120 + Math.random() * (this.width - 240),
+          y: 90 + Math.random() * (this.height - 180),
+          radius: 14,
+          healAmount: 25,
+        });
+        this.medkitCooldown = 14 + Math.random() * 6;
       }
     }
   }
@@ -235,6 +270,24 @@ export class EnvironmentSystem {
       ctx.font = 'bold 12px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(`SAFE ZONE (${sz.life.toFixed(1)}s)`, sz.x, sz.y - sz.radius - 8);
+      ctx.restore();
+    }
+
+    // Medical Supplies
+    for (const m of this.medkits) {
+      ctx.save();
+      ctx.translate(m.x, m.y + Math.sin(this.time * 4) * 3);
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#22c55e';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-12, -12, 24, 24, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(-3, -8, 6, 16);
+      ctx.fillRect(-8, -3, 16, 6);
       ctx.restore();
     }
 

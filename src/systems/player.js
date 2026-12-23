@@ -32,6 +32,7 @@ export class PlayerSystem {
 
     this.invulnerableTimer = 0;
     this.damageFlashTimer = 0;
+    this.floatingTexts = [];
     this.projectiles = [];
   }
 
@@ -87,6 +88,15 @@ export class PlayerSystem {
     if (this.invulnerableTimer > 0) this.invulnerableTimer -= dt;
     if (this.damageFlashTimer > 0) this.damageFlashTimer -= dt;
 
+    for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+      const ft = this.floatingTexts[i];
+      ft.y -= 36 * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) {
+        this.floatingTexts.splice(i, 1);
+      }
+    }
+
     if (input.isDown('Space') && this.fireCooldown <= 0) {
       const dirX = this.aimX === 0 && this.aimY === 0 ? this.facing : this.aimX;
       const dirY = this.aimY;
@@ -122,7 +132,31 @@ export class PlayerSystem {
     this.health = Math.max(0, this.health - amount);
     this.invulnerableTimer = 0.75;
     this.damageFlashTimer = 0.25;
+    this.floatingTexts.push({
+      x: this.x,
+      y: this.y - 26,
+      text: `-${amount}`,
+      color: '#f87171',
+      life: 0.75,
+    });
     return true;
+  }
+
+  heal(amount) {
+    if (this.health >= this.maxHealth) return false;
+    const prev = this.health;
+    this.health = Math.min(this.maxHealth, this.health + amount);
+    const gained = this.health - prev;
+    if (gained > 0) {
+      this.floatingTexts.push({
+        x: this.x,
+        y: this.y - 26,
+        text: `+${gained}`,
+        color: '#4ade80',
+        life: 0.75,
+      });
+    }
+    return gained > 0;
   }
 
   render(ctx) {
@@ -195,5 +229,16 @@ export class PlayerSystem {
     ctx.fillRect(19, -1, 4, 3);
 
     ctx.restore();
+
+    // Floating damage / heal indicators
+    for (const ft of this.floatingTexts) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ft.life / 0.75);
+      ctx.fillStyle = ft.color;
+      ctx.font = 'bold 16px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
   }
 }
