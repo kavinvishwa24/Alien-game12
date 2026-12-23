@@ -70,7 +70,11 @@ export class HUDSystem {
 
     ctx.font = '600 14px "Segoe UI", sans-serif';
     ctx.fillStyle = '#38bdf8';
-    ctx.fillText(`WAVE ${gameState.wave}   •   REMAINING: ${remaining}   •   TIME: ${timeStr}`, this.width / 2, 56);
+    ctx.fillText(
+      `LEVEL ${gameState.selectedLevel}   •   WAVE ${gameState.wave}   •   ENEMIES: ${remaining}   •   TIME: ${timeStr}`,
+      this.width / 2,
+      56
+    );
 
     // Wave break intermission banner
     if (gameState.isPlaying() && enemies && enemies.waveBreakTimer > 0) {
