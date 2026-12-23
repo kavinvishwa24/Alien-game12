@@ -94,8 +94,8 @@ export class EnvironmentSystem {
       const dy = player.y - m.y;
       const r = player.radius + m.radius;
       if (dx * dx + dy * dy <= r * r) {
-        if (player.heal(m.healAmount)) {
-          this.spawnExplosion(m.x, m.y, '#4ade80', 10);
+        if (player.addResource(m.type, m.amount)) {
+          this.spawnExplosion(m.x, m.y, m.color, 10);
           if (sound) sound.playClick();
           this.medkits.splice(i, 1);
         }
@@ -153,17 +153,24 @@ export class EnvironmentSystem {
       }
     }
 
-    // Limited Medical Supplies spawning (max 1 active at a time)
-    if (this.medkits.length === 0) {
+    // Limited Resource Pickups spawning (max 3 active on map)
+    if (this.medkits.length < 3) {
       this.medkitCooldown -= dt;
       if (this.medkitCooldown <= 0) {
+        const types = [
+          { type: 'medkit', amount: 1, color: '#22c55e', label: '+' },
+          { type: 'energy', amount: 40, color: '#38bdf8', label: 'E' },
+          { type: 'battery', amount: 45, color: '#facc15', label: 'B' },
+          { type: 'supply', amount: 1, color: '#c084fc', label: 'S' },
+        ];
+        const pick = types[Math.floor(Math.random() * types.length)];
         this.medkits.push({
           x: 120 + Math.random() * (this.width - 240),
           y: 90 + Math.random() * (this.height - 180),
           radius: 14,
-          healAmount: 25,
+          ...pick,
         });
-        this.medkitCooldown = 14 + Math.random() * 6;
+        this.medkitCooldown = 6.5 + Math.random() * 4;
       }
     }
   }
@@ -273,21 +280,23 @@ export class EnvironmentSystem {
       ctx.restore();
     }
 
-    // Medical Supplies
+    // Resource Pickups (Medkits, Energy Cells, Flashlight Battery, Emergency Supplies)
     for (const m of this.medkits) {
       ctx.save();
       ctx.translate(m.x, m.y + Math.sin(this.time * 4) * 3);
-      ctx.fillStyle = '#f8fafc';
-      ctx.strokeStyle = '#22c55e';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.strokeStyle = m.color;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(-12, -12, 24, 24, 5);
+      ctx.roundRect(-13, -13, 26, 26, 6);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#22c55e';
-      ctx.fillRect(-3, -8, 6, 16);
-      ctx.fillRect(-8, -3, 16, 6);
+      ctx.fillStyle = m.color;
+      ctx.font = 'bold 15px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(m.label, 0, 1);
       ctx.restore();
     }
 

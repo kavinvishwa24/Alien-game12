@@ -98,6 +98,14 @@ window.addEventListener('keydown', (e) => {
     gameState.togglePause();
   } else if (gameState.state === GAME_STATES.GAME_OVER && (e.code === 'Enter' || e.code === 'KeyR')) {
     startOrRestartGame();
+  } else if (gameState.isPlaying()) {
+    if (e.code === 'KeyH' || e.code === 'Digit1') {
+      player.useMedkit(sound);
+    } else if (e.code === 'KeyE' || e.code === 'Digit2') {
+      player.useEmergencySupply(sound);
+    } else if (e.code === 'KeyF') {
+      player.toggleFlashlight(sound);
+    }
   }
 });
 

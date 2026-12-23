@@ -39,6 +39,21 @@ export class HUDSystem {
     ctx.textAlign = 'left';
     ctx.fillText(`HP: ${player.health}/${player.maxHealth}`, barX, barY + 36);
 
+    // Available Resources Panel
+    ctx.font = '600 13px "Segoe UI", sans-serif';
+    ctx.fillStyle = '#4ade80';
+    ctx.fillText(`MEDKITS [H]: ${player.medkits}/${player.maxMedkits}`, barX, barY + 58);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText(`ENERGY: ${Math.floor(player.energy)}/${player.maxEnergy}`, barX, barY + 76);
+    ctx.fillStyle = '#facc15';
+    ctx.fillText(
+      `BATTERY [F]: ${Math.floor(player.battery)}% (${player.flashlightOn ? 'ON' : 'OFF'})`,
+      barX,
+      barY + 94
+    );
+    ctx.fillStyle = '#c084fc';
+    ctx.fillText(`SUPPLIES [E]: ${player.supplies}/${player.maxSupplies}`, barX, barY + 112);
+
     // Top-center: Score, Wave, Remaining Enemies & Survival Timer
     ctx.textAlign = 'center';
     ctx.font = 'bold 20px "Segoe UI", sans-serif';

@@ -27,6 +27,18 @@ export class PlayerSystem {
 
     this.maxHealth = 100;
     this.health = this.maxHealth;
+
+    // Survival resources with strict limits
+    this.maxMedkits = 3;
+    this.medkits = 1;
+    this.maxEnergy = 100;
+    this.energy = 100;
+    this.maxBattery = 100;
+    this.battery = 100;
+    this.flashlightOn = true;
+    this.maxSupplies = 3;
+    this.supplies = 1;
+
     this.fireCooldown = 0;
     this.fireRate = 0.18;
 
@@ -97,7 +109,14 @@ export class PlayerSystem {
       }
     }
 
-    if (input.isDown('Space') && this.fireCooldown <= 0) {
+    if (this.flashlightOn) {
+      this.battery = Math.max(0, this.battery - 6 * dt);
+      if (this.battery <= 0) {
+        this.flashlightOn = false;
+      }
+    }
+
+    if (input.isDown('Space') && this.fireCooldown <= 0 && this.energy >= 4) {
       const dirX = this.aimX === 0 && this.aimY === 0 ? this.facing : this.aimX;
       const dirY = this.aimY;
       const len = Math.hypot(dirX, dirY) || 1;
@@ -108,6 +127,7 @@ export class PlayerSystem {
         vy: (dirY / len) * 760,
         radius: 5,
       });
+      this.energy = Math.max(0, this.energy - 4);
       this.fireCooldown = this.fireRate;
       if (sound) sound.playLaser();
     }
@@ -157,6 +177,70 @@ export class PlayerSystem {
       });
     }
     return gained > 0;
+  }
+
+  addResource(type, amount) {
+    if (type === 'medkit') {
+      if (this.medkits >= this.maxMedkits) return false;
+      this.medkits = Math.min(this.maxMedkits, this.medkits + 1);
+      this._spawnFloatingText('+1 MEDKIT', '#4ade80');
+      return true;
+    }
+    if (type === 'energy') {
+      if (this.energy >= this.maxEnergy) return false;
+      this.energy = Math.min(this.maxEnergy, this.energy + amount);
+      this._spawnFloatingText(`+${amount} ENERGY`, '#38bdf8');
+      return true;
+    }
+    if (type === 'battery') {
+      if (this.battery >= this.maxBattery) return false;
+      this.battery = Math.min(this.maxBattery, this.battery + amount);
+      this._spawnFloatingText(`+${amount} BATTERY`, '#facc15');
+      return true;
+    }
+    if (type === 'supply') {
+      if (this.supplies >= this.maxSupplies) return false;
+      this.supplies = Math.min(this.maxSupplies, this.supplies + 1);
+      this._spawnFloatingText('+1 SUPPLY', '#c084fc');
+      return true;
+    }
+    return false;
+  }
+
+  useMedkit(sound) {
+    if (this.medkits <= 0 || this.health >= this.maxHealth) return false;
+    this.medkits -= 1;
+    this.heal(35);
+    if (sound) sound.playClick();
+    return true;
+  }
+
+  useEmergencySupply(sound) {
+    if (this.supplies <= 0) return false;
+    this.supplies -= 1;
+    this.heal(20);
+    this.energy = Math.min(this.maxEnergy, this.energy + 25);
+    this.battery = Math.min(this.maxBattery, this.battery + 25);
+    this._spawnFloatingText('SUPPLY USED', '#c084fc');
+    if (sound) sound.playClick();
+    return true;
+  }
+
+  toggleFlashlight(sound) {
+    if (!this.flashlightOn && this.battery <= 0) return false;
+    this.flashlightOn = !this.flashlightOn;
+    if (sound) sound.playClick();
+    return this.flashlightOn;
+  }
+
+  _spawnFloatingText(text, color) {
+    this.floatingTexts.push({
+      x: this.x,
+      y: this.y - 26,
+      text,
+      color,
+      life: 0.75,
+    });
   }
 
   render(ctx) {
