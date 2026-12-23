@@ -54,6 +54,9 @@ export class HUDSystem {
     ctx.fillStyle = '#c084fc';
     ctx.fillText(`SUPPLIES [E]: ${player.supplies}/${player.maxSupplies}`, barX, barY + 112);
 
+    ctx.fillStyle = '#fde047';
+    ctx.fillText('OBJECTIVE: Activate Generator [E] & Survive', barX, barY + 132);
+
     // Top-center: Score, Wave, Remaining Enemies & Survival Timer
     ctx.textAlign = 'center';
     ctx.font = 'bold 20px "Segoe UI", sans-serif';

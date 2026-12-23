@@ -16,6 +16,10 @@ export class EnvironmentSystem {
     this.medkits = [];
     this.medkitCooldown = 12;
     this.switches = this._createSwitches();
+    this.hazards = [
+      { x: 460, y: 360, radius: 34 },
+      { x: 820, y: 240, radius: 34 },
+    ];
   }
 
   _createStars(count) {
@@ -193,6 +197,16 @@ export class EnvironmentSystem {
     for (const sw of this.switches) {
       if (sw.anim > 0) {
         sw.anim = Math.max(0, sw.anim - dt);
+      }
+    }
+
+    // Check environmental hazard damage
+    if (this.playerRef && !this.isPlayerInSafeZone(this.playerRef)) {
+      for (const h of this.hazards) {
+        const dist = Math.hypot(this.playerRef.x - h.x, this.playerRef.y - h.y);
+        if (dist <= this.playerRef.radius + h.radius) {
+          this.playerRef.takeDamage(10);
+        }
       }
     }
 
@@ -490,6 +504,24 @@ export class EnvironmentSystem {
     ctx.restore();
     }
 
+    // Environmental Hazards (toxic/radiation pools)
+    for (const h of this.hazards) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(234, 179, 8, 0.22)';
+      ctx.strokeStyle = '#eab308';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, h.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 11px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('HAZARD', h.x, h.y + 4);
+      ctx.restore();
+    }
+
     // Particles
     for (const p of this.particles) {
       const alpha = Math.max(0, p.life / p.maxLife);
@@ -633,7 +665,8 @@ export class EnvironmentSystem {
    * and the player's battery-powered flashlight cone.
    */
   renderLighting(ctx, player) {
-    const darkAlpha = this.isDarkPhase() ? 0.72 : 0.42;
+    this.playerRef = player;
+    const darkAlpha = this.isDarkPhase() ? 0.8 : 0.55;
 
     // 1. Darkness layer with flashlight & flickering light cutouts
     ctx.save();
