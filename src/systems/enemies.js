@@ -66,7 +66,9 @@ export class EnemySystem {
   }
 
   _calcWaveQuota(wave) {
-    return 6 + (wave - 1) * 4;
+    if (wave === 1) return 5;
+    if (wave === 2) return 9;
+    return 9 + (wave - 2) * 4;
   }
 
   getRemainingCount() {
@@ -192,9 +194,16 @@ export class EnemySystem {
 
   _pickType(wave, isDarkPhase) {
     const roll = Math.random();
-    if (isDarkPhase && roll < 0.25) return 'shadow';
-    if (wave >= 2 && roll < 0.5) return 'fast';
-    if (wave >= 3 && roll < 0.72) return 'heavy';
+    if (wave <= 2) return 'small';
+    if (wave === 3) return roll < 0.45 ? 'fast' : 'small';
+    if (wave === 4) {
+      if (isDarkPhase && roll < 0.25) return 'shadow';
+      return roll < 0.55 ? 'fast' : 'small';
+    }
+    // Wave 5+: Introduce heavy aliens & combine all types
+    if (isDarkPhase && roll < 0.22) return 'shadow';
+    if (roll < 0.42) return 'heavy';
+    if (roll < 0.72) return 'fast';
     return 'small';
   }
 
