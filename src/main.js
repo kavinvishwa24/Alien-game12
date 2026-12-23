@@ -120,31 +120,58 @@ window.addEventListener('keyup', (e) => {
 let lastTime = 0;
 let fpsAccumulator = 0;
 let fpsFrames = 0;
+let shakeTimer = 0;
+
+function triggerShake(duration = 0.2) {
+  shakeTimer = Math.max(shakeTimer, duration);
+}
 
 function update(dt) {
   environment.update(dt);
 
+  if (shakeTimer > 0) {
+    shakeTimer = Math.max(0, shakeTimer - dt);
+  }
+
   if (gameState.isPlaying()) {
+    const prevHp = player.health;
+    const prevExtraction = gameState.extractionActive;
+
     gameState.survivalTime += dt;
     player.update(dt, input, sound);
     environment.collectMedkits(player, sound);
 
     if (gameState.extractionActive) {
+      if (!prevExtraction) {
+        sound.playExtraction();
+        triggerShake(0.25);
+      }
       if (environment.isPlayerInExtractionZone(player)) {
         gameState.extractionTimer -= dt;
         if (gameState.extractionTimer <= 0) {
           gameState.extractionTimer = 0;
           gameState.state = GAME_STATES.VICTORY;
-          if (sound) sound.playClick();
+          sound.playExtraction();
         }
       }
     } else {
       enemies.update(dt, player, gameState, environment, sound);
     }
+
+    if (player.health < prevHp) {
+      triggerShake(0.22);
+      sound.playAlarm();
+    }
   }
 }
 
 function render() {
+  ctx.save();
+  if (shakeTimer > 0) {
+    const mag = 6 * (shakeTimer / 0.25);
+    ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+  }
+
   environment.render(ctx);
   player.render(ctx);
   enemies.render(ctx);
@@ -152,6 +179,8 @@ function render() {
     environment.renderLighting(ctx, player);
   }
   hud.render(ctx, gameState, player, enemies);
+
+  ctx.restore();
 }
 
 function gameLoop(timestamp) {
